@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApplicationStatus;
 use App\Models\Board;
 use App\Models\Category;
 use App\Models\ClassMaster;
@@ -12,6 +13,13 @@ use App\Models\Religion;
 
 class MasterService
 {
+  public function getApplicationStatus()
+  {
+    return ApplicationStatus::all();
+  }
+
+  // ------------------
+
   public function getReligions()
   {
     return Religion::all();

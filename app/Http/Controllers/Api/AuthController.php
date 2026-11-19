@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Auth\CaptchaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -54,9 +55,42 @@ class AuthController extends Controller
                 Response::HTTP_UNAUTHORIZED
             );
         }
+
+        $credentials = [
+            'email' => base64_decode($request->input('username')),
+            'password' => base64_decode($request->input('password')),
+        ];
+
+        if (!Auth::guard('web')->attempt($credentials)) {
+            return response()->json(['errors' => 'Incorrect email or password'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $request->session()->regenerate();
+
+        return response()->json(['data' => 'success'], Response::HTTP_OK);
     }
 
     // -----------------------
 
-    public function logout() {}
+    public function logout(Request $request)
+    {
+        Auth::guard('web')->logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+
+        return response()->json([
+            'data' => 'Logged out successfully'
+        ], Response::HTTP_OK);
+    }
+
+    // -----------------------
+
+    public function currentUser()
+    {
+        $user = request()->user();
+
+        return response()->json(['user' => $user], Response::HTTP_OK);
+    }
 }

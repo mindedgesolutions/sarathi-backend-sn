@@ -3,23 +3,27 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\ApplicationStatus;
 use App\Models\Block;
-use App\Models\Board;
-use App\Models\Category;
-use App\Models\ClassMaster;
 use App\Models\District;
-use App\Models\Gender;
-use App\Models\Relationship;
-use App\Models\Religion;
 use App\Models\Subdivision;
+use App\Services\MasterService;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 
 class MasterController extends Controller
 {
+    protected MasterService $masterService;
+
+    public function __construct(MasterService $masterService)
+    {
+        $this->masterService = $masterService;
+    }
+
+    // -----------------
+
     public function applicationStatus()
     {
-        $data = ApplicationStatus::all();
+        $data = $this->masterService->getApplicationStatus();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
@@ -28,7 +32,7 @@ class MasterController extends Controller
 
     public function religions()
     {
-        $data = Religion::all();
+        $data = $this->masterService->getReligions();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
@@ -37,7 +41,7 @@ class MasterController extends Controller
 
     public function relationships()
     {
-        $data = Relationship::all();
+        $data = $this->masterService->getRelationships();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
@@ -46,7 +50,7 @@ class MasterController extends Controller
 
     public function genders()
     {
-        $data = Gender::all();
+        $data = $this->masterService->getGenders();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
@@ -55,7 +59,7 @@ class MasterController extends Controller
 
     public function categories()
     {
-        $data = Category::all();
+        $data = $this->masterService->getCategories();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
@@ -64,9 +68,7 @@ class MasterController extends Controller
 
     public function boards()
     {
-        $data = Board::where('active_status', true)
-            ->orderBy('brief_description')
-            ->get();
+        $data = $this->masterService->getBoards();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
@@ -75,7 +77,7 @@ class MasterController extends Controller
 
     public function classMasters()
     {
-        $data = ClassMaster::all();
+        $data = $this->masterService->getClassMasters();
 
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
