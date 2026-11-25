@@ -89,8 +89,8 @@ class AuthController extends Controller
 
     public function currentUser()
     {
-        $user = request()->user();
+        $data = request()->user();
 
-        return response()->json(['user' => $user], Response::HTTP_OK);
+        return response()->json(['data' => $data], Response::HTTP_OK);
     }
 }

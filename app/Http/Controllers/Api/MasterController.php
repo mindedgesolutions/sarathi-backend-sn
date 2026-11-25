@@ -8,7 +8,6 @@ use App\Models\District;
 use App\Models\Subdivision;
 use App\Services\MasterService;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Log;
 
 class MasterController extends Controller
 {
