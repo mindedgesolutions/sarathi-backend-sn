@@ -31,7 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // masters ends ------
 
     // school starts ------
-    Route::prefix('school')->group(function () {
+    Route::middleware('role:school')->prefix('school')->group(function () {
         Route::apiResource('school', SchoolController::class)
             ->parameters(['' => 'id']);
         Route::get('masters', [SchoolController::class, 'masters']);
