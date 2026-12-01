@@ -15,20 +15,15 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('auth/current-user', [AuthController::class, 'currentUser']);
 
-    // masters start ------
-    Route::controller(MasterController::class)->prefix('master')->group(function () {
-        Route::get('application-status', 'applicationStatus');
-        Route::get('relationships', 'relationships');
-        Route::get('genders', 'genders');
-        Route::get('categories', 'categories');
-        Route::get('religions', 'religions');
-        Route::get('boards', 'boards');
-        Route::get('class-masters', 'classMasters');
-        Route::get('districts', 'districts');
-        Route::get('sub-divisions/{district}', 'subDivisions');
-        Route::get('blocks', 'blocks');
+    // state starts ------
+    Route::middleware('role:state')->prefix('state')->group(function () {
+        Route::apiResource('masters', MasterController::class)
+            ->parameters(['masters' => 'id'])
+            ->except(['show', 'destroy']);
+        Route::get('masters/parents', [MasterController::class, 'parents']);
+        Route::put('masters/toggle/{id}', [MasterController::class, 'toggle']);
     });
-    // masters ends ------
+    // state ends ------
 
     // school starts ------
     Route::middleware('role:school')->prefix('school')->group(function () {

@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->boolean('is_parent')->default(0);
             $table->string('name')->nullable();
+            $table->string('slug')->nullable();
             $table->foreignId('parent_id')->nullable()->constrained('sa_masters', 'id');
             $table->string('board_name')->nullable();
             $table->string('board_code')->nullable();

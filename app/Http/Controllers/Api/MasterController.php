@@ -2,112 +2,104 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\Block;
-use App\Models\District;
-use App\Models\Subdivision;
-use App\Services\MasterService;
+use App\Http\Controllers\BaseController;
+use App\Models\SaMaster;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
-class MasterController extends Controller
+class MasterController extends BaseController
 {
-    protected MasterService $masterService;
-
-    public function __construct(MasterService $masterService)
+    public function index()
     {
-        $this->masterService = $masterService;
+        $data = DB::table('sa_masters as s')
+            ->leftJoin('sa_masters as p', 's.parent_id', '=', 'p.id')
+            ->select('s.*', 'p.name as parent_name')
+            ->orderByRaw('COALESCE(p.name, s.name) ASC')
+            ->orderByRaw('COALESCE(p.id, s.id) ASC')
+            ->orderByRaw('CASE WHEN p.id IS NULL THEN 0 ELSE 1 END ASC')
+            ->orderBy('s.name', 'asc')
+            ->orderBy('s.id', 'asc')
+            ->paginate(10);
+
+        return $this->paginatedResponse($data);
     }
 
-    // -----------------
+    // ----------------
 
-    public function applicationStatus()
+    public function store(Request $request)
     {
-        $data = $this->masterService->getApplicationStatus();
+        $validator = Validator::make($request->all(), [
+            'parent' => Rule::requiredIf($request->isParent === 'no'),
+            'name' => 'required|min:2|max:250'
+        ], [
+            'parent.required' => 'Parent is required',
+            'name.required' => 'Name is required',
+            'name.min' => 'Name cannot be less than 2 characters',
+            'name.max' => 'Name cannot be more than 250 characters',
+        ]);
 
-        return response()->json(['data' => $data], Response::HTTP_OK);
+        if ($validator->fails()) {
+            return $this->errorResponse($validator->errors(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        SaMaster::create([
+            'is_parent' => $request->isParent === 'no' ? false : true,
+            'name' => trim($request->name),
+            'slug' => Str::slug($request->name),
+            'parent_id' => $request->isParent === 'no' ? $request->parent : null,
+            'board_name' => $request->boardName ?? null,
+            'board_code' => $request->boardCode ?? null
+        ]);
+        return $this->successResponse(Response::HTTP_CREATED);
     }
 
-    // -----------------
+    // ----------------
 
-    public function religions()
+    public function update(Request $request, string $id)
     {
-        $data = $this->masterService->getReligions();
+        $validator = Validator::make($request->all(), [
+            'parent' => Rule::requiredIf($request->isParent === 'no'),
+            'name' => 'required|min:2|max:250'
+        ], [
+            'parent.required' => 'Parent is required',
+            'name.required' => 'Name is required',
+            'name.min' => 'Name cannot be less than 2 characters',
+            'name.max' => 'Name cannot be more than 250 characters',
+        ]);
 
-        return response()->json(['data' => $data], Response::HTTP_OK);
+        if ($validator->fails()) {
+            return $this->errorResponse($validator->errors(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        SaMaster::whereId($id)->update([
+            'is_parent' => $request->isParent === 'no' ? false : true,
+            'name' => trim($request->name),
+            'slug' => Str::slug($request->name),
+            'parent_id' => $request->isParent === 'no' ? $request->parent : null,
+            'board_name' => $request->boardName ?? null,
+            'board_code' => $request->boardCode ?? null
+        ]);
+        return $this->successResponse(Response::HTTP_OK);
     }
 
-    // -----------------
+    // ----------------
 
-    public function relationships()
+    public function toggle(Request $request, string $id)
     {
-        $data = $this->masterService->getRelationships();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
+        SaMaster::whereId($id)->update(['active' => $request->checked]);
+        return $this->successResponse(Response::HTTP_OK);
     }
 
-    // -----------------
+    // ----------------
 
-    public function genders()
+    public function parents()
     {
-        $data = $this->masterService->getGenders();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
-    }
-
-    // -----------------
-
-    public function categories()
-    {
-        $data = $this->masterService->getCategories();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
-    }
-
-    // -----------------
-
-    public function boards()
-    {
-        $data = $this->masterService->getBoards();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
-    }
-
-    // -----------------
-
-    public function classMasters()
-    {
-        $data = $this->masterService->getClassMasters();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
-    }
-
-    // -----------------
-
-    public function districts()
-    {
-        $data = District::orderBy('dist_name')
+        $data = SaMaster::where('is_parent', true)
+            ->orderBy('name')
             ->get();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
-    }
-
-    // -----------------
-
-    public function subDivisions(String $district)
-    {
-        $data = Subdivision::where('dist_id_fk', $district)
-            ->all();
-
-        return response()->json(['data' => $data], Response::HTTP_OK);
-    }
-
-    // -----------------
-
-    public function blocks()
-    {
-        $data = Block::where('dist_id_fk', request()->district)
-            ->get();
-
         return response()->json(['data' => $data], Response::HTTP_OK);
     }
 }
